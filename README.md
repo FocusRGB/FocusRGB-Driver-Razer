@@ -12,8 +12,10 @@ Other product IDs, including `0099`, are excluded.
    the driver. USB HID access is required. Only the lighting interface `MI_03` is opened.
 3. In Configure, set **Keyboard layout** to `ansi` (default, 114 keys) or `iso` (115 keys).
    Save and restart the driver. Invalid values log a diagnostic and select ANSI.
-4. In Devices, place **keys** and **underglow** (18 LEDs) independently and apply native setup.
-   Recheck placement after changing the layout.
+4. In Devices, place the **main** zone and apply native setup. The keys and 18 underglow LEDs
+   move together, with nine LEDs along each side. Both axes of the 25 × 9 grid are divided
+   by 24 so horizontal and vertical steps have equal spacing. Recheck placement after changing
+   the layout.
 
 The driver generates the informational `ledMap` from the active layout in `defaults.json`
 at startup. It lists hardware matrix indices and labels. Edits in Configure have no effect
@@ -23,8 +25,7 @@ or cancel to leave settings unchanged.
 
 Discovery repeats every five seconds. The driver uses a normalized USB serial for identity.
 Missing or duplicate serials prevent output. Known disconnected keyboards appear offline.
-Each frame sends all seven matrix rows and keeps the last colors of an omitted zone until
-release. The host can explicitly send black to clear a zone.
+Each frame sends all seven matrix rows for the keys and underglow together.
 
 ## Release and recovery
 

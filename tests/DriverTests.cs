@@ -73,26 +73,27 @@ namespace FocusRgb.Driver.Razer.Tests
                 Assert.Equal(layout == "invalid", log.ToString().Contains("ansi"));
                 using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir.FullName, "defaults.json")));
                 var map = json.RootElement.GetProperty("ledMap");
-                Assert.True(map.GetRawText().Length < 8192);
+                Assert.True(System.Text.Encoding.UTF8.GetByteCount(map.GetRawText()) < 8192);
                 Assert.Equal(count + 18, map.EnumerateObject().Count());
-                Assert.Equal(count, model.Zones[0].LedCount);
-                Assert.Equal(18, model.Zones[1].LedCount);
+                var zone = Assert.Single(model.Zones);
+                Assert.Equal("main", zone.ZoneId);
+                Assert.Equal(count + 18, zone.LedCount);
                 Assert.Equal(layout != "iso", map.TryGetProperty("61", out _));
                 Assert.Equal(layout == "iso", map.TryGetProperty("83", out _));
                 Assert.Equal(layout == "iso", map.TryGetProperty("95", out _));
-                Assert.Equal(new DriverLed("2", 2 / 24.0, 0.125, "Esc"), model.Zones[0].Leds![1]);
-                Assert.Equal(new DriverLed("147", 1, 1, "Underglow Right 9"), model.Zones[1].Leds![17]);
-                foreach (var zone in model.Zones)
+                var leds = zone.Leds!;
+                Assert.Equal(new DriverLed("2", 2 / 24.0, 1 / 24.0, "Esc"), leds[1]);
+                Assert.Equal(new DriverLed("138", 0, 0, "Underglow Left 1"), leds[count]);
+                Assert.Equal(new DriverLed("147", 1, 8 / 24.0, "Underglow Right 9"), leds[^1]);
+                Assert.Equal(zone.LedCount, leds.Count());
+                Assert.Equal(zone.LedCount, leds.Select(led => led.Id).Distinct().Count());
+                Assert.All(leds, led =>
                 {
-                    Assert.Equal(zone.LedCount, zone.Leds!.Select(led => led.Id).Distinct().Count());
-                    Assert.All(zone.Leds!, led =>
-                    {
-                        Assert.InRange(led.X, 0, 1);
-                        Assert.InRange(led.Y, 0, 1);
-                        Assert.Equal(map.GetProperty(led.Id).GetString(), led.Label);
-                        Assert.InRange(led.Label!.Length, 1, 128);
-                    });
-                }
+                    Assert.InRange(led.X, 0, 1);
+                    Assert.InRange(led.Y, 0, 8 / 24.0);
+                    Assert.Equal(map.GetProperty(led.Id).GetString(), led.Label);
+                    Assert.InRange(led.Label!.Length, 1, 128);
+                });
             }
             finally
             {
@@ -100,14 +101,16 @@ namespace FocusRgb.Driver.Razer.Tests
             }
         }
 
-        private static DriverFrameDevice Frame(string zone = "keys", string id = FakeHid.Id)
+        private static DriverFrameDevice Frame(string id = FakeHid.Id)
         {
-            var rgb = new byte[3 * (zone == "keys" ? 114 : 18)];
+            var rgb = new byte[3 * 132];
             rgb[0] = 1;
             rgb[1] = 2;
             rgb[2] = 4;
-            rgb[^1] = 8;
-            return new() { DeviceId = id, Zones = [new() { ZoneId = zone, Rgb = Convert.ToBase64String(rgb) }] };
+            rgb[114 * 3 - 1] = 8;
+            rgb[114 * 3] = 16;
+            rgb[^1] = 32;
+            return new() { DeviceId = id, Zones = [new() { ZoneId = "main", Rgb = Convert.ToBase64String(rgb) }] };
         }
 
         private static byte[] Packet(byte counter, byte crc, params byte[] data)
@@ -120,7 +123,7 @@ namespace FocusRgb.Driver.Razer.Tests
         }
 
         [Fact]
-        public void Frame_PreservesOtherZoneAndWrapsCounter_WhenSendingPartialUpdates()
+        public void Frame_MapsKeysAndUnderglowAndWrapsCounter_WhenSendingMainFrames()
         {
             var hid = new FakeHid();
             using var keyboard = new Keyboard();
@@ -133,16 +136,14 @@ namespace FocusRgb.Driver.Razer.Tests
             Assert.Equal(Packet(0x81, 2, 6, 15, 2, 0, 0, 8, 0, 1), hid.Sent[1]);
             Assert.Equal(Packet(0x82, 0x57, 0x4A, 15, 3, 0, 0, 0, 0, 22, 0, 0, 0, 1, 2, 4), hid.Sent[2]);
             Assert.Equal(9, hid.Sent.Count);
-            keyboard.Frame(model, Frame("underglow"), Token);
-            Assert.Equal(hid.Sent[2][6..], hid.Sent[9][6..]);
-            Assert.Equal(8, hid.Sent[14][14 + 21 * 3 + 2]);
-            Assert.Equal(new byte[] { 1, 2, 4 }, hid.Sent[15][14..17]);
-            Assert.Equal(8, hid.Sent[15][14 + 9 * 3 + 2]);
-            for (var i = 0; i < 3; i++)
+            Assert.Equal(8, hid.Sent[7][14 + 21 * 3 + 2]);
+            Assert.Equal(16, hid.Sent[8][14]);
+            Assert.Equal(32, hid.Sent[8][14 + 9 * 3 + 2]);
+            for (var i = 0; i < 4; i++)
             {
                 keyboard.Frame(model, Frame(), Token);
             }
-            Assert.Equal(hid.Sent[15][6..], hid.Sent[^1][6..]);
+            Assert.Equal(hid.Sent[8][6..], hid.Sent[^1][6..]);
             for (var i = 2; i < hid.Sent.Count; i++)
             {
                 var packet = hid.Sent[i];
@@ -152,8 +153,6 @@ namespace FocusRgb.Driver.Razer.Tests
             }
             Assert.Equal("released", keyboard.Release());
             Assert.Equal(Packet(0x85, 8, 6, 15, 2, 0, 0, 3), hid.Sent[^1]);
-            keyboard.Frame(model, Frame("underglow"), Token);
-            Assert.All(hid.Sent[^7][14..83], value => Assert.Equal(0, value));
         }
 
         [Fact]
@@ -250,13 +249,13 @@ namespace FocusRgb.Driver.Razer.Tests
             var model = new BlackWidowV4(true);
             using var driver = new RazerDriver(model, () => [(FakeHid.Path, 1u)], _ => (hid, false));
             driver.Refresh();
-            var rgb = new byte[115 * 3];
-            rgb[3 * Array.FindIndex(model.Map["keys"], key => key.Index == 83)] = 99;
-            rgb[3 * Array.FindIndex(model.Map["keys"], key => key.Index == 95)] = 88;
+            var rgb = new byte[133 * 3];
+            rgb[3 * Array.FindIndex(model.Map["main"], key => key.Index == 83)] = 99;
+            rgb[3 * Array.FindIndex(model.Map["main"], key => key.Index == 95)] = 88;
             var frame = new DriverFrameDevice
             {
                 DeviceId = FakeHid.Id,
-                Zones = [new() { ZoneId = "keys", Rgb = Convert.ToBase64String(rgb) }]
+                Zones = [new() { ZoneId = "main", Rgb = Convert.ToBase64String(rgb) }]
             };
             await driver.WriteDriverFrameAsync(new() { Sequence = 1, Devices = [frame] }, Token);
             Assert.Equal(0, hid.Sent[4][14 + 15 * 3]);
@@ -276,7 +275,7 @@ namespace FocusRgb.Driver.Razer.Tests
             keyboard.Frame(new(false), Frame(), Token);
             hid.Send = _ => false;
             Assert.Equal("unavailable", keyboard.Release());
-            Assert.Equal("offline", keyboard.Frame(new(false), Frame("underglow"), Token));
+            Assert.Equal("offline", keyboard.Frame(new(false), Frame(), Token));
             hid.Send = _ => true;
             Assert.Equal("released", keyboard.Release());
             Assert.Equal(3, hid.Sent[^1][11]);

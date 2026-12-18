@@ -62,21 +62,19 @@ namespace FocusRgb.Driver.Razer.Devices.Keyboards
 
         public BlackWidowV4(bool iso)
         {
-            Map = new()
+            var keys = Keys.Where(key => iso ? key.Index != 61 : key.Index is not (83 or 95));
+            var underglow = Enumerable.Range(0, 9).SelectMany(y => new[]
             {
-                ["keys"] = Keys.Where(key => iso ? key.Index != 61 : key.Index is not (83 or 95)).ToArray(),
-                ["underglow"] = Enumerable.Range(0, 9).SelectMany(y => new[]
-                {
-                    new Pixel(138 + y, $"Underglow Left {y + 1}", 0, y),
-                    new Pixel(155 - y, $"Underglow Right {y + 1}", 24, y)
-                }).ToArray()
-            };
+                new Pixel(138 + y, $"Underglow Left {y + 1}", 0, y),
+                new Pixel(155 - y, $"Underglow Right {y + 1}", 24, y)
+            });
+            Map = new() { ["main"] = [.. keys, .. underglow] };
             Zones = Map.Select(zone => new DriverZone
             {
                 ZoneId = zone.Key,
                 LedCount = zone.Value.Length,
                 Leds = zone.Value.Select(p => new DriverLed(p.Index.ToString(CultureInfo.InvariantCulture),
-                    p.X / 24.0, p.Y / 8.0, p.Label)).ToArray()
+                    p.X / 24.0, p.Y / 24.0, p.Label)).ToArray()
             }).ToArray();
         }
     }
