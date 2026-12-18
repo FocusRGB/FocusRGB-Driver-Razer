@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      MSBUILDDISABLENODEREUSE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Razer.slnx
+      - run: dotnet build Razer.slnx -c Release --no-restore --disable-build-servers
+      - run: dotnet test --solution Razer.slnx -c Release --no-build
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/checkout@v7
+        with:
+          repository: FocusRGB/FocusRGB
+          ref: spec-v1.6.0
+          path: build/spec
+          sparse-checkout: sdk/conformance
+          persist-credentials: false
+      - run: >-
+          python build/spec/sdk/conformance/plugin-conformance.py --plugin-id driver-razer --contract 1.6
+          -- dotnet build/artifacts/bin/FocusRgb.Driver.Razer.Tests/release/FocusRgb.Driver.Razer.Tests.dll --fake-hid
+      - run: ./package.ps1
+      - if: always()
+        run: dotnet build-server shutdown

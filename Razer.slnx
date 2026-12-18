@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/FocusRgb.Driver.Razer.csproj" />
+  <Project Path="tests/FocusRgb.Driver.Razer.Tests.csproj" />
+</Solution>
