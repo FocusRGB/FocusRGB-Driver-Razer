@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "description": "Restart the driver after changing the keyboard layout.",
+  "fields": [
+    {
+      "id": "layout",
+      "displayName": "Keyboard layout",
+      "description": "Enter ansi or iso. Invalid values use ansi.",
+      "type": "string",
+      "default": "ansi"
+    },
+    {
+      "id": "ledMap",
+      "displayName": "LED matrix indices and labels",
+      "description": "Informational only. Edits are ignored. Reset restores the active layout's map and resets other fields too.",
+      "type": "json",
+      "default": {}
+    }
+  ]
+}

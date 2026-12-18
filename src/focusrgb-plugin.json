@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "driver-razer",
+  "version": "0.1.0",
+  "contractVersion": "1.6",
+  "entryPoint": "FocusRgb.Driver.Razer.dll",
+  "operatingSystems": ["windows"],
+  "architectures": ["x64", "arm64"],
+  "roles": ["driver"],
+  "resources": ["usb.hid"],
+  "license": "MIT",
+  "source": "https://github.com/FocusRGB/FocusRGB-Driver-Razer"
+}
