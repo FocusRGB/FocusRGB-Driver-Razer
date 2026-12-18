@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FocusRgb.PluginSdk" Version="[1.6.0]" />
+    <InternalsVisibleTo Include="FocusRgb.Driver.Razer.Tests" />
+    <None Update="focusrgb-*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../LICENSE" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
