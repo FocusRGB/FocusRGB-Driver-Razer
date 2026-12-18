@@ -82,15 +82,19 @@ namespace FocusRgb.Driver.Razer.Tests
                 Assert.Equal(layout == "iso", map.TryGetProperty("83", out _));
                 Assert.Equal(layout == "iso", map.TryGetProperty("95", out _));
                 var leds = zone.Leds!;
-                Assert.Equal(new DriverLed("2", 2 / 24.0, 1 / 24.0, "Esc"), leds[1]);
+                Assert.Equal(new DriverLed("2", 2 / 23.0, 1 / 23.0, "Esc"), leds[1]);
+                Assert.Contains(new DriverLed("8", 8 / 23.0, 1 / 23.0, "F5"), leds);
+                Assert.Contains(new DriverLed("127", 12 / 23.0, 6 / 23.0, "Right Alt"), leds);
+                Assert.Contains(new DriverLed("109", 17 / 23.0, 5 / 23.0, "Up Arrow"), leds);
                 Assert.Equal(new DriverLed("138", 0, 0, "Underglow Left 1"), leds[count]);
-                Assert.Equal(new DriverLed("147", 1, 8 / 24.0, "Underglow Right 9"), leds[^1]);
+                Assert.Equal(new DriverLed("147", 1, 8 / 23.0, "Underglow Right 9"), leds[^1]);
                 Assert.Equal(zone.LedCount, leds.Count());
                 Assert.Equal(zone.LedCount, leds.Select(led => led.Id).Distinct().Count());
+                Assert.Equal(zone.LedCount, leds.Select(led => (led.X, led.Y)).Distinct().Count());
                 Assert.All(leds, led =>
                 {
                     Assert.InRange(led.X, 0, 1);
-                    Assert.InRange(led.Y, 0, 8 / 24.0);
+                    Assert.InRange(led.Y, 0, 8 / 23.0);
                     Assert.Equal(map.GetProperty(led.Id).GetString(), led.Label);
                     Assert.InRange(led.Label!.Length, 1, 128);
                 });

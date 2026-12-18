@@ -13,8 +13,8 @@ Other product IDs, including `0099`, are excluded.
 3. In Configure, set **Keyboard layout** to `ansi` (default, 114 keys) or `iso` (115 keys).
    Save and restart the driver. Invalid values log a diagnostic and select ANSI.
 4. In Devices, place the **main** zone and apply native setup. The keys and 18 underglow LEDs
-   move together, with nine LEDs along each side. Both axes of the 25 × 9 grid are divided
-   by 24 so horizontal and vertical steps have equal spacing. Recheck placement after changing
+   move together, with nine LEDs along each side. Both axes of the 24 × 9 grid are divided
+   by 23 so horizontal and vertical steps have equal spacing. Recheck placement after changing
    the layout.
 
 The driver generates the informational `ledMap` from the active layout in `defaults.json`
