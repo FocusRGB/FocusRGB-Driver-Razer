@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FocusRgb.Contracts;
 using FocusRgb.Driver.Razer.Devices.Keyboards;
@@ -25,6 +26,11 @@ namespace FocusRgb.Driver.Razer
 
         public Task<InitializeResult> InitializeAsync(InitializeParameters parameters, CancellationToken cancellationToken)
         {
+            if (parameters.SelectedDeviceIds is not ["blackwidow-v4"])
+            {
+                throw new JsonException("Select only blackwidow-v4 to initialize the Razer driver.");
+            }
+
             if (_monitor == null)
             {
                 Refresh();
@@ -32,7 +38,7 @@ namespace FocusRgb.Driver.Razer
             }
             return Task.FromResult(new InitializeResult
             {
-                PluginId = "driver-razer", PluginVersion = "0.1.0", ContractVersion = "1.6",
+                PluginId = "driver-razer", PluginVersion = "0.1.0", ContractVersion = "1.8",
                 Capabilities =
                 [
                     new() { Id = DriverCapabilities.Devices, Support = "supported" },

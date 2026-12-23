@@ -39,20 +39,7 @@ namespace FocusRgb.Driver.Razer
                 log.WriteLine("Invalid or unreadable keyboard layout. Using ansi.");
             }
 
-            var model = new BlackWidowV4(iso);
-            try
-            {
-                Directory.CreateDirectory(directory);
-                var ledMap = model.Map.Values.SelectMany(zone => zone).ToDictionary(p => p.Index, p => p.Label);
-                var path = Path.Combine(directory, "defaults.json");
-                File.WriteAllBytes(path + ".tmp", JsonSerializer.SerializeToUtf8Bytes(new { ledMap }));
-                File.Move(path + ".tmp", path, overwrite: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                log.WriteLine("Cannot refresh the informational LED map.");
-            }
-            return model;
+            return new(iso);
         }
     }
 }

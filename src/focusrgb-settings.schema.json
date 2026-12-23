@@ -5,16 +5,27 @@
     {
       "id": "layout",
       "displayName": "Keyboard layout",
-      "description": "Enter ansi or iso. Invalid values use ansi.",
       "type": "string",
-      "default": "ansi"
+      "default": "ansi",
+      "options": [
+        { "value": "ansi", "label": "ANSI" },
+        { "value": "iso", "label": "ISO" }
+      ]
+    }
+  ],
+  "layout": [
+    { "type": "field", "id": "layout" },
+    {
+      "type": "device-view",
+      "selectedDevice": "blackwidow-v4",
+      "visibleWhen": { "field": "layout", "equals": "ansi" },
+      "ledsFile": "models/blackwidow-v4-ansi.json"
     },
     {
-      "id": "ledMap",
-      "displayName": "LED matrix indices and labels",
-      "description": "Informational only. Edits are ignored. Reset restores the active layout's map and resets other fields too.",
-      "type": "json",
-      "default": {}
+      "type": "device-view",
+      "selectedDevice": "blackwidow-v4",
+      "visibleWhen": { "field": "layout", "equals": "iso" },
+      "ledsFile": "models/blackwidow-v4-iso.json"
     }
   ]
 }

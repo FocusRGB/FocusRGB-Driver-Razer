@@ -3,9 +3,10 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="FocusRgb.PluginSdk" Version="[1.6.0]" />
+    <PackageReference Include="FocusRgb.PluginSdk" Version="[1.8.0]" />
     <InternalsVisibleTo Include="FocusRgb.Driver.Razer.Tests" />
     <None Update="focusrgb-*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="models/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../LICENSE" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
