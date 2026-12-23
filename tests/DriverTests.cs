@@ -10,6 +10,56 @@ namespace FocusRgb.Driver.Razer.Tests
     {
         private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+        private static InitializeParameters Selection(string[]? ids) => new()
+        {
+            ContractVersion = "1.8",
+            Host = new() { Name = "test", Version = "1.0.0" },
+            SelectedDeviceIds = ids
+        };
+
+        [Fact]
+        public async Task InitializeAsync_DiscoversKeyboard_WhenBlackWidowV4Selected()
+        {
+            using var driver = FakeHid.Driver(new FakeHid());
+            var result = await driver.InitializeAsync(Selection(["blackwidow-v4"]), Token);
+            Assert.Equal("1.8", result.ContractVersion);
+            Assert.Single((await driver.ListDriverDevicesAsync(Token)).Devices);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData((object)new string[0])]
+        [InlineData((object)new[] { "blackwidow-v4", "blackwidow-v4" })]
+        [InlineData((object)new[] { "unknown" })]
+        [InlineData((object)new[] { "blackwidow-v4", "unknown" })]
+        public async Task InitializeAsync_RejectsBeforeEnumeration_WhenSelectionInvalid(string[]? ids)
+        {
+            var enumerated = false;
+            using var driver = new RazerDriver(new(false), () =>
+            {
+                enumerated = true;
+                return [];
+            }, _ => throw new InvalidOperationException());
+            await Assert.ThrowsAsync<JsonException>(() => driver.InitializeAsync(Selection(ids), Token));
+            Assert.False(enumerated);
+        }
+
+        [Theory]
+        [InlineData("ansi", 132)]
+        [InlineData("iso", 133)]
+        public void DeviceView_MatchesRuntimeInPhysicalOrder_WhenLayoutSelected(string layout, int count)
+        {
+            var model = new BlackWidowV4(layout == "iso");
+            Assert.Equal(count, Assert.Single(model.Zones).LedCount);
+            var expected = JsonSerializer.SerializeToElement(new
+            {
+                zones = model.Zones.Select(zone => new { zone.ZoneId, zone.Leds })
+            }, JsonSerializerOptions.Web);
+            var path = Path.Combine(AppContext.BaseDirectory, "models", $"blackwidow-v4-{layout}.json");
+            using var map = JsonDocument.Parse(File.ReadAllBytes(path));
+            Assert.True(JsonElement.DeepEquals(expected, map.RootElement));
+        }
+
         [Fact]
         public async Task Refresh_OpensOnlyAllowedPathsAndPrefersPrimary_WhenMultipleCollectionsExist()
         {
@@ -60,27 +110,24 @@ namespace FocusRgb.Driver.Razer.Tests
         [InlineData("ansi", 114)]
         [InlineData("iso", 115)]
         [InlineData("invalid", 114)]
-        public void Load_RefreshesMapAndIgnoresEdits_WhenLayoutChanges(string layout, int count)
+        public void Load_IgnoresLegacyMapAndLeavesDefaultsAbsent_WhenLayoutChanges(string layout, int count)
         {
             var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
             try
             {
                 var log = new StringWriter();
-                Settings.Load(dir.FullName, log);
+                Assert.Equal(132, Assert.Single(Settings.Load(dir.FullName, log).Zones).LedCount);
                 File.WriteAllText(Path.Combine(dir.FullName, "settings.json"),
                     JsonSerializer.Serialize(new { layout, ledMap = new { fake = true } }));
                 var model = Settings.Load(dir.FullName, log);
                 Assert.Equal(layout == "invalid", log.ToString().Contains("ansi"));
-                using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir.FullName, "defaults.json")));
-                var map = json.RootElement.GetProperty("ledMap");
-                Assert.True(System.Text.Encoding.UTF8.GetByteCount(map.GetRawText()) < 8192);
-                Assert.Equal(count + 18, map.EnumerateObject().Count());
+                Assert.False(File.Exists(Path.Combine(dir.FullName, "defaults.json")));
                 var zone = Assert.Single(model.Zones);
                 Assert.Equal("main", zone.ZoneId);
                 Assert.Equal(count + 18, zone.LedCount);
-                Assert.Equal(layout != "iso", map.TryGetProperty("61", out _));
-                Assert.Equal(layout == "iso", map.TryGetProperty("83", out _));
-                Assert.Equal(layout == "iso", map.TryGetProperty("95", out _));
+                Assert.Equal(layout != "iso", zone.Leds!.Any(led => led.Id == "61"));
+                Assert.Equal(layout == "iso", zone.Leds!.Any(led => led.Id == "83"));
+                Assert.Equal(layout == "iso", zone.Leds!.Any(led => led.Id == "95"));
                 var leds = zone.Leds!;
                 Assert.Equal(new DriverLed("2", 2 / 23.0, 1 / 23.0, "Esc"), leds[1]);
                 Assert.Contains(new DriverLed("8", 8 / 23.0, 1 / 23.0, "F5"), leds);
@@ -95,7 +142,6 @@ namespace FocusRgb.Driver.Razer.Tests
                 {
                     Assert.InRange(led.X, 0, 1);
                     Assert.InRange(led.Y, 0, 8 / 23.0);
-                    Assert.Equal(map.GetProperty(led.Id).GetString(), led.Label);
                     Assert.InRange(led.Label!.Length, 1, 128);
                 });
             }

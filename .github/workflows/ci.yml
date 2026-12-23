@@ -27,12 +27,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: FocusRGB/FocusRGB
-          ref: spec-v1.6.0
+          ref: spec-v1.8.0
           path: build/spec
           sparse-checkout: sdk/conformance
           persist-credentials: false
       - run: >-
-          python build/spec/sdk/conformance/plugin-conformance.py --plugin-id driver-razer --contract 1.6
+          python build/spec/sdk/conformance/plugin-conformance.py --plugin-id driver-razer --contract 1.8 --device blackwidow-v4
           -- dotnet build/artifacts/bin/FocusRgb.Driver.Razer.Tests/release/FocusRgb.Driver.Razer.Tests.dll --fake-hid
       - run: ./package.ps1
       - if: always()

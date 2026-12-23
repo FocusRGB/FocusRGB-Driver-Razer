@@ -51,7 +51,7 @@ namespace FocusRgb.Driver.Razer.Devices.Keyboards
             new(114, "Num Enter", 22, 5),
 
             new(116, "M1", 1, 6), new(117, "Left Ctrl", 2, 6), new(118, "Left Win", 3, 6),
-            new(119, "Left Alt", 4, 6), new(123, "Space", 9, 6), new(127, "Right Alt", 12, 6),
+            new(119, "Left Alt", 4, 6), new(123, "Space", 8, 6), new(127, "Right Alt", 12, 6),
             new(128, "Fn", 13, 6), new(129, "Menu", 14, 6), new(130, "Right Ctrl", 15, 6),
             new(131, "Left Arrow", 16, 6), new(132, "Down Arrow", 17, 6), new(133, "Right Arrow", 18, 6),
             new(135, "Num 0", 19, 6), new(136, "Num .", 21, 6),

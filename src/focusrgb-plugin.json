@@ -2,7 +2,11 @@
   "schemaVersion": 1,
   "id": "driver-razer",
   "version": "0.1.0",
-  "contractVersion": "1.6",
+  "contractVersion": "1.8",
+  "displayName": "Razer",
+  "devices": [
+    { "id": "blackwidow-v4", "displayName": "Razer BlackWidow V4", "type": "Keyboard" }
+  ],
   "entryPoint": "FocusRgb.Driver.Razer.dll",
   "operatingSystems": ["windows"],
   "architectures": ["x64", "arm64"],
