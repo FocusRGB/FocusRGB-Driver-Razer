@@ -1,8 +1,7 @@
 using FocusRgb.Contracts;
-using FocusRgb.Driver.Razer.Devices.Keyboards;
 using FocusRgb.Driver.Razer.Protocol;
 
-namespace FocusRgb.Driver.Razer
+namespace FocusRgb.Driver.Razer.Devices.Keyboards
 {
     internal sealed class Keyboard : IDisposable
     {
